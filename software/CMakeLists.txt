@@ -58,6 +58,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         bsp/pid.c
         Core/Src/user_main.c
         Core/Src/HCI.c
+        Control/as5048a.c
+        Control/bldc_driver.c
 )
 
 # Add include paths
@@ -66,6 +68,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         Core/delay
         bsp
         Core/Inc/HCI.h
+        Control
 )
 
 # Add project symbols (macros)
