@@ -21,6 +21,7 @@
 #include "adc.h"
 #include "cordic.h"
 #include "dac.h"
+#include "dma.h"
 #include "fdcan.h"
 #include "opamp.h"
 #include "spi.h"
@@ -32,7 +33,6 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 // #include "beep/beep.h"
-// #include "button/bsp_button.h"
 // #include "delay.h"
 // #include "lcd/lcd.h"
 // #include "rgb/rgb.h"
@@ -108,6 +108,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_FDCAN1_Init();
   MX_SPI1_Init();
   MX_TIM1_Init();
@@ -124,6 +125,8 @@ int main(void)
   MX_CORDIC_Init();
   MX_TIM16_Init();
   MX_TIM17_Init();
+  MX_TIM15_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
 
   user_main();

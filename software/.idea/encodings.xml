@@ -2,6 +2,10 @@
 <project version="4">
   <component name="Encoding">
     <file url="file://$PROJECT_DIR$/Core/delay/delay.c" charset="GB18030" />
+    <file url="file://$PROJECT_DIR$/Core/delay/sys.c" charset="GB18030" />
+    <file url="file://$PROJECT_DIR$/Core/sys/sys.c" charset="GB18030" />
+    <file url="file://$PROJECT_DIR$/bsp/button/embedded_button.c" charset="GB18030" />
+    <file url="file://$PROJECT_DIR$/bsp/lcd/lcd.h" charset="GB18030" />
     <file url="file://$PROJECT_DIR$/bsp/pid.c" charset="UTF-8" />
   </component>
 </project>

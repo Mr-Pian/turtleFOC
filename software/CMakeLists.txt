@@ -12,6 +12,14 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
 
+# 定义 FPU 标志
+set(FPU_FLAGS "-mfloat-abi=hard -mfpu=fpv4-sp-d16")
+
+# 添加到通用标志中 (C语言, C++, 汇编 都需要)
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${FPU_FLAGS}")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${FPU_FLAGS}")
+set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} ${FPU_FLAGS}")
+
 
 # Define the build type
 if (NOT CMAKE_BUILD_TYPE)
@@ -50,7 +58,6 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         # Add user sources here
         Core/delay/delay.c
         bsp/lcd/lcd.c
-        bsp/button/bsp_button.c
         bsp/button/embedded_button.c
         bsp/beep/beep.c
         bsp/rgb/rgb.c
@@ -60,6 +67,10 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
         Core/Src/HCI.c
         Control/as5048a.c
         Control/bldc_driver.c
+        Control/sensors.c
+        bsp/ec/soft_encoder.c
+        Control/foc.c
+        Control/foc_calibrate.c
 )
 
 # Add include paths

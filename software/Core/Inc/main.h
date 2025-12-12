@@ -64,12 +64,6 @@ void Error_Handler(void);
 #define KEY3_GPIO_Port GPIOC
 #define KEY4_Pin GPIO_PIN_4
 #define KEY4_GPIO_Port GPIOA
-#define EC_CLK_Pin GPIO_PIN_5
-#define EC_CLK_GPIO_Port GPIOA
-#define EC_DT_Pin GPIO_PIN_6
-#define EC_DT_GPIO_Port GPIOA
-#define EC_SW_Pin GPIO_PIN_7
-#define EC_SW_GPIO_Port GPIOA
 #define BEEP_Pin GPIO_PIN_0
 #define BEEP_GPIO_Port GPIOB
 #define AD_NTC_Pin GPIO_PIN_2

@@ -25,7 +25,7 @@ void BLDC_Stop(void)
     SET_PWM(TIM_CHANNEL_1, 0);
     SET_PWM(TIM_CHANNEL_2, 0);
     SET_PWM(TIM_CHANNEL_3, 0);
-    SET_PWM(TIM_CHANNEL_1, 0); // 注意：HAL库中 CH1N 的比较寄存器通常共用 CH1 的CCR
+    SET_PWM(TIM_CHANNEL_1, 0);// 注意：HAL库中 CH1N 的比较寄存器通常共用 CH1 的CCR
     // 但如果在独立模式下需要分别处理。
     // 在六步换相中，最简单的全关方法是直接把所有CCR设为0
 
@@ -34,9 +34,15 @@ void BLDC_Stop(void)
     // 我们通常使用 CCER 寄存器来 启用/禁用 通道，而不是只改占空比。
 
     // 强制关闭所有通道输出
-    BLDC_TIM_HANDLE.Instance->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC1NE |
-        TIM_CCER_CC2E | TIM_CCER_CC2NE |
-        TIM_CCER_CC3E | TIM_CCER_CC3NE);
+    // BLDC_TIM_HANDLE.Instance->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC1NE |
+    //                                     TIM_CCER_CC2E | TIM_CCER_CC2NE |
+    //                                     TIM_CCER_CC3E | TIM_CCER_CC3NE);
+    HAL_TIM_PWM_Stop(&BLDC_TIM_HANDLE, TIM_CHANNEL_1);
+    HAL_TIM_PWM_Stop(&BLDC_TIM_HANDLE, TIM_CHANNEL_2);
+    HAL_TIM_PWM_Stop(&BLDC_TIM_HANDLE, TIM_CHANNEL_3);
+    HAL_TIMEx_PWMN_Stop(&BLDC_TIM_HANDLE, TIM_CHANNEL_1);
+    HAL_TIMEx_PWMN_Stop(&BLDC_TIM_HANDLE, TIM_CHANNEL_2);
+    HAL_TIMEx_PWMN_Stop(&BLDC_TIM_HANDLE, TIM_CHANNEL_3);
 }
 
 /**
@@ -48,8 +54,8 @@ void BLDC_SetStep(uint8_t step, uint16_t duty)
     // 1. 先关闭所有通道输出 (清除 CCER 对应的 Enable 位)
     // 这一步很重要，防止换相瞬间上下桥直通，也为了清除上一步的状态
     BLDC_TIM_HANDLE.Instance->CCER &= ~(TIM_CCER_CC1E | TIM_CCER_CC1NE |
-        TIM_CCER_CC2E | TIM_CCER_CC2NE |
-        TIM_CCER_CC3E | TIM_CCER_CC3NE);
+                                        TIM_CCER_CC2E | TIM_CCER_CC2NE |
+                                        TIM_CCER_CC3E | TIM_CCER_CC3NE);
 
     // 2. 准备 CCR 值
     // 上桥用 duty 调速，下桥用 Full PWM (常开)
@@ -78,64 +84,64 @@ void BLDC_SetStep(uint8_t step, uint16_t duty)
     //
     // 这种方法最简单有效。
 
-    uint16_t full_duty = BLDC_MAX_PWM + 1; // 确保 100% 导通
+    uint16_t full_duty = BLDC_MAX_PWM + 1;// 确保 100% 导通
 
     switch (step)
     {
-    case 0: // Step 1: AB (U+ V-) -> U上PWM, V下ON
-        // U相: 设置占空比，开启 CH1
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1E;
+        case 0: // Step 1: AB (U+ V-) -> U上PWM, V下ON
+            // U相: 设置占空比，开启 CH1
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1E;
 
-        // V相: 设置 100% 占空比(让下桥常开)，开启 CH2N
-        // 注意：因为是PWM模式1，CCR>CNT时输出高。用于CH2N时，如果CH2N极性是High有效，则输出高。
-        // 这里有个坑：如果设置CCR2=Max，那么CH2也会是高。但我们只开启CC2NE，不开启CC2E。
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, full_duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2NE;
-        break;
+            // V相: 设置 100% 占空比(让下桥常开)，开启 CH2N
+            // 注意：因为是PWM模式1，CCR>CNT时输出高。用于CH2N时，如果CH2N极性是High有效，则输出高。
+            // 这里有个坑：如果设置CCR2=Max，那么CH2也会是高。但我们只开启CC2NE，不开启CC2E。
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, full_duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2NE;
+            break;
 
-    case 1: // Step 2: AC (U+ W-) -> U上PWM, W下ON
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1E;
+        case 1: // Step 2: AC (U+ W-) -> U上PWM, W下ON
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1E;
 
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, full_duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3NE;
-        break;
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, full_duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3NE;
+            break;
 
-    case 2: // Step 3: BC (V+ W-) -> V上PWM, W下ON
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2E;
+        case 2: // Step 3: BC (V+ W-) -> V上PWM, W下ON
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2E;
 
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, full_duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3NE;
-        break;
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, full_duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3NE;
+            break;
 
-    case 3: // Step 4: BA (V+ U-) -> V上PWM, U下ON
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2E;
+        case 3: // Step 4: BA (V+ U-) -> V上PWM, U下ON
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2E;
 
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, full_duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1NE;
-        break;
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, full_duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1NE;
+            break;
 
-    case 4: // Step 5: CA (W+ U-) -> W上PWM, U下ON
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3E;
+        case 4: // Step 5: CA (W+ U-) -> W上PWM, U下ON
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3E;
 
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, full_duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1NE;
-        break;
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_1, full_duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC1NE;
+            break;
 
-    case 5: // Step 6: CB (W+ V-) -> W上PWM, V下ON
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3E;
+        case 5: // Step 6: CB (W+ V-) -> W上PWM, V下ON
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_3, duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC3E;
 
-        __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, full_duty);
-        BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2NE;
-        break;
+            __HAL_TIM_SET_COMPARE(&BLDC_TIM_HANDLE, TIM_CHANNEL_2, full_duty);
+            BLDC_TIM_HANDLE.Instance->CCER |= TIM_CCER_CC2NE;
+            break;
 
-    default:
-        BLDC_Stop();
-        break;
+        default:
+            BLDC_Stop();
+            break;
     }
 }
